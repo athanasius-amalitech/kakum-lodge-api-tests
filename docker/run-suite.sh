@@ -1,0 +1,11 @@
+#!/bin/sh
+# Runs the suite, then packs the Allure report into one HTML file that opens without a server.
+# Exits with the suite's own result, so a failed test still fails the pipeline.
+mvn -B verify -Dapi.baseUri="$API_BASE_URI"
+suite_result=$?
+
+.allure/allure-*/bin/allure generate --single-file --clean \
+    --output target/allure-single target/allure-results || exit 1
+mv target/allure-single/index.html target/allure-report.html
+
+exit "$suite_result"

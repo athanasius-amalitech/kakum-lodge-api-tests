@@ -1,0 +1,18 @@
+name: kakum-lodge-api-tests
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+      args:
+        # The API commit under test. Set API_REF to test another commit, branch or tag.
+        API_REF: ${API_REF:-e0a8476140d50945ace43a65413aec056c3b9678}
+
+  tests:
+    build: .
+    environment:
+      API_BASE_URI: http://api:8080
+    depends_on:
+      api:
+        condition: service_healthy
