@@ -1,0 +1,69 @@
+name: API tests
+
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      api_ref:
+        description: API commit, branch or tag to test (empty for the pinned commit)
+        required: false
+  schedule:
+    # Every night against the API's main branch, to catch a change made there.
+    - cron: "0 4 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  api-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      # Empty means the commit pinned in compose.yaml.
+      API_REF: ${{ github.event_name == 'schedule' && 'main' || inputs.api_ref }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Build the API and the test suite
+        run: docker compose build
+
+      - name: Run the suite
+        run: docker compose up --no-build --exit-code-from tests
+
+      - name: Collect the results
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir results
+          docker compose cp tests:/suite/target/allure-report.html results/
+          docker compose cp tests:/suite/target/allure-results results/
+          docker compose cp tests:/suite/target/failsafe-reports results/
+          docker compose logs api > results/api.log
+
+      - name: Write the summary
+        if: ${{ !cancelled() }}
+        run: |
+          count() { sed -n "s:.*<$1>\(.*\)</$1>.*:\1:p" results/failsafe-reports/failsafe-summary.xml; }
+          {
+            echo "| Tests run | Failures | Errors | Skipped |"
+            echo "|---|---|---|---|"
+            echo "| $(count completed) | $(count failures) | $(count errors) | $(count skipped) |"
+            echo
+            echo "Open the **allure-report.html** artifact below for the full report."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Not zipped, so the report opens in the browser with one click.
+      - name: Publish the Allure report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          path: results/allure-report.html
+          archive: false
+          if-no-files-found: error
+
+      - name: Publish the raw results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: test-results
+          path: results
+          if-no-files-found: error
