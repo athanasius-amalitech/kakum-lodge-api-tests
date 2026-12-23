@@ -10,6 +10,10 @@ public record Stay(LocalDate checkIn, LocalDate checkOut) {
         return new Stay(LocalDate.parse(checkIn), LocalDate.parse(checkOut));
     }
 
+    public Stay plusMonths(int months) {
+        return new Stay(checkIn.plusMonths(months), checkOut.plusMonths(months));
+    }
+
     public List<String> nights() {
         return checkIn.datesUntil(checkOut).map(LocalDate::toString).toList();
     }

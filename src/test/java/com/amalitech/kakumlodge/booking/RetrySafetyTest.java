@@ -9,6 +9,7 @@ import static com.amalitech.kakumlodge.support.LodgeApi.givenApi;
 import static com.amalitech.kakumlodge.support.LodgeApi.givenBody;
 import static com.amalitech.kakumlodge.support.LodgeApi.newCabin;
 import static com.amalitech.kakumlodge.support.LodgeApi.newKey;
+import static com.amalitech.kakumlodge.support.RacingBookings.ROUNDS;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.everyItem;
@@ -17,7 +18,8 @@ import static org.hamcrest.Matchers.hasSize;
 import com.amalitech.kakumlodge.support.Cabin;
 import com.amalitech.kakumlodge.support.Expected;
 import com.amalitech.kakumlodge.support.Payload;
-import com.amalitech.kakumlodge.support.Simultaneously;
+import com.amalitech.kakumlodge.support.RacingBookings;
+import com.amalitech.kakumlodge.support.RacingBookings.Answer;
 import com.amalitech.kakumlodge.support.Stay;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
@@ -35,7 +37,6 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Retry safety")
 class RetrySafetyTest {
 
-    private static final int RETRIES_AT_ONCE = 10;
     private static final Stay STAY = Stay.of("2030-03-10", "2030-03-13");
     private static final Stay OTHER_STAY = Stay.of("2030-04-10", "2030-04-12");
 
@@ -69,17 +70,18 @@ class RetrySafetyTest {
     @Test
     @DisplayName("ten retries at the same moment still create one booking")
     void simultaneousRetriesCreateOneBooking() {
-        String key = newKey();
+        for (int round = 0; round < ROUNDS; round++) {
+            Payload payload = Payload.stay(STAY.plusMonths(round));
 
-        List<Response> responses = Simultaneously.run(RETRIES_AT_ONCE,
-                attempt -> book(cabin, key, Payload.stay(STAY)));
+            List<Answer> answers = RacingBookings.withTheSameKey(cabin, payload);
 
-        long firstId = responses.getFirst().jsonPath().getLong("id");
-        assertThat(responses.stream().map(Response::statusCode).toList(),
-                everyItem(equalTo(201)));
-        assertThat(responses.stream().map(response -> response.jsonPath().getLong("id")).toList(),
-                everyItem(equalTo(firstId)));
-        assertCabinHasBookings(1);
+            assertThat("statuses in round " + round,
+                    answers.stream().map(Answer::status).toList(), everyItem(equalTo(201)));
+            assertThat("different bookings returned in round " + round,
+                    answers.stream().map(Answer::body).distinct().toList(), hasSize(1));
+        }
+
+        assertCabinHasBookings(ROUNDS);
     }
 
     @Test

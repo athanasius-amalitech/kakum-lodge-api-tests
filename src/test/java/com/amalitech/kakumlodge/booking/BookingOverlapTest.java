@@ -9,20 +9,21 @@ import static com.amalitech.kakumlodge.support.LodgeApi.givenBody;
 import static com.amalitech.kakumlodge.support.LodgeApi.newBooking;
 import static com.amalitech.kakumlodge.support.LodgeApi.newCabin;
 import static com.amalitech.kakumlodge.support.LodgeApi.newKey;
+import static com.amalitech.kakumlodge.support.RacingBookings.ROUNDS;
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 
 import com.amalitech.kakumlodge.support.Cabin;
 import com.amalitech.kakumlodge.support.Expected;
 import com.amalitech.kakumlodge.support.Payload;
-import com.amalitech.kakumlodge.support.Simultaneously;
+import com.amalitech.kakumlodge.support.RacingBookings;
+import com.amalitech.kakumlodge.support.RacingBookings.Answer;
 import com.amalitech.kakumlodge.support.Stay;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
 import io.qameta.allure.Severity;
 import io.qameta.allure.SeverityLevel;
-import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -36,7 +37,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 @DisplayName("Conflict check")
 class BookingOverlapTest {
 
-    private static final int GUESTS_AT_ONCE = 10;
     private static final Stay TAKEN = Stay.of("2030-05-10", "2030-05-15");
     private static final Stay FREE = Stay.of("2030-06-10", "2030-06-15");
 
@@ -96,13 +96,17 @@ class BookingOverlapTest {
     @Test
     @DisplayName("ten guests racing for the same dates: one gets them, nine get 409")
     void onlyOneRacingGuestGetsTheDates() {
-        List<Integer> statuses = Simultaneously.run(GUESTS_AT_ONCE,
-                guest -> givenBody(Payload.stay(TAKEN)).header(IDEMPOTENCY_KEY, newKey())
-                        .when().post(CABIN_BOOKINGS, cabin.id()).statusCode());
+        for (int round = 0; round < ROUNDS; round++) {
+            Payload payload = Payload.stay(TAKEN.plusMonths(round));
 
-        assertThat(Collections.frequency(statuses, 201), equalTo(1));
-        assertThat(Collections.frequency(statuses, 409), equalTo(GUESTS_AT_ONCE - 1));
-        assertCabinHasBookings(1);
+            List<Answer> answers = RacingBookings.withDifferentKeys(cabin, payload);
+
+            assertThat("statuses in round " + round,
+                    answers.stream().map(Answer::status).sorted().toList(),
+                    contains(201, 409, 409, 409, 409, 409, 409, 409, 409, 409));
+        }
+
+        assertCabinHasBookings(ROUNDS);
     }
 
     @Test
