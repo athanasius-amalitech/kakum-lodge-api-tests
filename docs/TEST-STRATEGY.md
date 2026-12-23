@@ -82,14 +82,15 @@ in any order and against an API that already has data. A valid body is:
 
 | Input | Endpoints |
 |---|---|
-| Missing `checkIn`, `checkOut` or `cabinId` | Both POSTs |
+| Missing `checkIn` or `checkOut` | Both POSTs |
+| Missing `cabinId` | `POST /api/bookings` |
 | `guests` 0, blank `guestName` | Both POSTs, `guests` on PUT, `guestName` on PATCH |
 | `phone` that is text or under 7 digits | Book a cabin |
 | `checkIn` 2030-13-01, `checkOut` "tomorrow", `guests` "three", broken JSON | Book a cabin |
 | Check-out on or before check-in | Both POSTs, PUT |
 | More guests than the cabin sleeps | Book a cabin |
 | Key missing, blank or 65 characters (64 is accepted) | Book a cabin |
-| Id or `cabinId` "abc" | Every GET and DELETE with an id, and the list filter |
+| Id or `cabinId` "abc" | GET and DELETE for one booking or cabin, history, and the list filter |
 | Range that is empty, over 90 nights, or has a missing or malformed date | Availability |
 | Blank `name`, `sleeps` 0, `nightlyRate` -1 | Cabins |
 

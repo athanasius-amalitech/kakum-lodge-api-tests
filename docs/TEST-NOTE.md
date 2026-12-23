@@ -45,7 +45,7 @@ Reported, not fixed: this repository does not change the API.
 | 2 | `DELETE /api/cabins/{id}` gives a 204 while the cabin still has bookings, which are left pointing at a cabin that is gone | $\color{darkorange}\textsf{High}$ |
 | 3 | A stay in the past is accepted (2001-01-01 gives a 201) | $\color{darkgoldenrod}\textsf{Medium}$ |
 | 4 | `POST /api/bookings` accepts any text as a phone number | $\color{darkgoldenrod}\textsf{Medium}$ |
-| 5 | `POST /api/bookings` has no protection against retries once the dates differ or the first booking is gone. Its spec says so. The overlap check still stops an exact repeat | $\color{gray}\textsf{Low}$ |
+| 5 | `POST /api/bookings` is not retry-safe, as its spec says. The overlap check stops a plain repeat, but a late retry books again if the first booking was moved or cancelled | $\color{gray}\textsf{Low}$ |
 | 6 | The spec marks no response field as required, and does not say in its type that `price` can be null | $\color{gray}\textsf{Low}$ |
 | 7 | The spec does not list the 400 for a bad id on both DELETEs and on history | $\color{gray}\textsf{Low}$ |
 
