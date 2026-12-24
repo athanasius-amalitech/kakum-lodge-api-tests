@@ -10,10 +10,8 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
@@ -23,18 +21,17 @@ import tools.jackson.databind.node.ObjectNode;
 public final class OpenApiContract {
 
     private static final String CONTRACT_FILE = "/contract/openapi.json";
-    private static final Set<String> OPTIONAL_FIELDS = Set.of("CalendarNight.rate");
-    private static final Set<String> NULLABLE_FIELDS = Set.of("BookingResponse.price");
-    private static final OpenApiContract AGREED = new OpenApiContract();
+    private static final int LONGEST_EXCERPT = 300;
+    private static final OpenApiContract AGREED = new OpenApiContract(readContract());
 
-    private final ObjectNode document;
+    private final JsonNode spec;
+    private final ObjectNode strictComponents;
     private final SchemaRegistry schemas =
             SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12);
 
-    private OpenApiContract() {
-        document = readContract();
-        requireEveryResponseField();
-        allowNullWhereTheSpecOnlySaysSo();
+    private OpenApiContract(JsonNode spec) {
+        this.spec = spec;
+        this.strictComponents = SpecGaps.strictComponents(spec);
     }
 
     public static OpenApiContract agreed() {
@@ -42,7 +39,15 @@ public final class OpenApiContract {
     }
 
     public JsonNode paths() {
-        return document.path("paths");
+        return spec.path("paths");
+    }
+
+    boolean hasField(String schema, String field) {
+        return spec.path("components").path("schemas").path(schema).path("properties").has(field);
+    }
+
+    boolean hasOperation(String method, String path) {
+        return !operation(method, path).isMissingNode();
     }
 
     public boolean documents(String method, String path, int status) {
@@ -54,13 +59,21 @@ public final class OpenApiContract {
         JsonNode schema = responseNode(method, path, status)
                 .path("content").path("application/json").path("schema");
         if (schema.isMissingNode()) {
-            return body.isEmpty() ? List.of() : List.of("expected no body but got: " + body);
+            return body.isEmpty() ? List.of() : List.of("expected no body but got: "
+                    + excerpt(body));
         }
         return violations(schema, body);
     }
 
     public List<String> errorBodyViolations(String body) {
-        return violations(document.objectNode().put("$ref", "#/components/schemas/ApiError"), body);
+        return violations(strictComponents.objectNode()
+                .put("$ref", "#/components/schemas/ApiError"), body);
+    }
+
+    /** Shortens a body for an error message. The report has the full body as an attachment. */
+    static String excerpt(String body) {
+        return body.length() <= LONGEST_EXCERPT ? body
+                : body.substring(0, LONGEST_EXCERPT) + "... (" + body.length() + " characters)";
     }
 
     private List<String> violations(JsonNode schema, String body) {
@@ -68,7 +81,7 @@ public final class OpenApiContract {
             return List.of("expected a JSON body but got none");
         }
         ObjectNode standalone = (ObjectNode) schema.deepCopy();
-        standalone.set("components", document.path("components"));
+        standalone.set("components", strictComponents);
         Schema compiled = schemas.getSchema(standalone);
         return compiled.validate(body, InputFormat.JSON, context -> context
                         .executionConfig(config -> config.formatAssertionsEnabled(true)))
@@ -76,47 +89,19 @@ public final class OpenApiContract {
     }
 
     private JsonNode responseNode(String method, String path, int status) {
-        return paths().path(path).path(method.toLowerCase(Locale.ROOT))
-                .path("responses").path(String.valueOf(status));
+        return operation(method, path).path("responses").path(String.valueOf(status));
     }
 
-    // The spec marks no response field as required, so on its own it would accept "{}".
-    private void requireEveryResponseField() {
-        schemaNodes().properties().stream()
-                .filter(schema -> !schema.getKey().endsWith("Request"))
-                .forEach(schema -> requireFields(schema.getKey(), (ObjectNode) schema.getValue()));
+    private JsonNode operation(String method, String path) {
+        return paths().path(path).path(method.toLowerCase(Locale.ROOT));
     }
 
-    private static void requireFields(String schemaName, ObjectNode schema) {
-        ArrayNode required = schema.putArray("required");
-        schema.path("properties").propertyNames().stream()
-                .filter(field -> !OPTIONAL_FIELDS.contains(schemaName + "." + field))
-                .forEach(required::add);
-    }
-
-    // The spec says a price can be null in its description, but not in its type.
-    private void allowNullWhereTheSpecOnlySaysSo() {
-        for (String nullable : NULLABLE_FIELDS) {
-            String[] schemaAndField = nullable.split("\\.");
-            ObjectNode properties =
-                    (ObjectNode) schemaNodes().path(schemaAndField[0]).path("properties");
-            JsonNode original = properties.path(schemaAndField[1]).deepCopy();
-            ObjectNode widened = document.objectNode();
-            widened.putArray("anyOf").add(original).addObject().put("type", "null");
-            properties.set(schemaAndField[1], widened);
-        }
-    }
-
-    private JsonNode schemaNodes() {
-        return document.path("components").path("schemas");
-    }
-
-    private static ObjectNode readContract() {
+    private static JsonNode readContract() {
         try (InputStream contract = OpenApiContract.class.getResourceAsStream(CONTRACT_FILE)) {
             if (contract == null) {
                 throw new IllegalStateException("No contract on the classpath at " + CONTRACT_FILE);
             }
-            return (ObjectNode) new ObjectMapper().readTree(contract);
+            return new ObjectMapper().readTree(contract);
         } catch (IOException e) {
             throw new UncheckedIOException("Could not read the contract at " + CONTRACT_FILE, e);
         }

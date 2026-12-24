@@ -4,6 +4,8 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.endsWith;
+import static org.hamcrest.Matchers.lessThan;
 import static org.hamcrest.Matchers.not;
 
 import io.qameta.allure.Epic;
@@ -68,6 +70,15 @@ class OpenApiContractTest {
                 .violations("DELETE", "/api/cabins/{id}", 204, CABIN);
 
         assertThat(violations, not(empty()));
+    }
+
+    @Test
+    @DisplayName("shortens a long body in an error message, and says how long it was")
+    void shortensLongBody() {
+        String message = OpenApiContract.excerpt("x".repeat(5000));
+
+        assertThat(message, endsWith("... (5000 characters)"));
+        assertThat(message.length(), lessThan(400));
     }
 
     private static List<String> cabinViolations(String body) {

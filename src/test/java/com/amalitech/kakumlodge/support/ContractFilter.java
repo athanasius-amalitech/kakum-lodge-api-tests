@@ -1,21 +1,15 @@
 package com.amalitech.kakumlodge.support;
 
+import com.amalitech.kakumlodge.support.SpecGaps.UndocumentedResponse;
 import io.restassured.filter.Filter;
 import io.restassured.filter.FilterContext;
 import io.restassured.response.Response;
 import io.restassured.specification.FilterableRequestSpecification;
 import io.restassured.specification.FilterableResponseSpecification;
 import java.util.List;
-import java.util.Set;
 
 /** Checks every response the suite receives against the agreed contract. */
 final class ContractFilter implements Filter {
-
-    // The API answers these with a correct ApiError, but its spec does not list them.
-    private static final Set<String> KNOWN_SPEC_GAPS = Set.of(
-            "DELETE /api/bookings/{id} 400",
-            "DELETE /api/cabins/{id} 400",
-            "GET /api/bookings/{id}/history 400");
 
     @Override
     public Response filter(FilterableRequestSpecification request,
@@ -37,9 +31,11 @@ final class ContractFilter implements Filter {
         if (contract.documents(method, path, status)) {
             return contract.violations(method, path, status, body);
         }
-        if (KNOWN_SPEC_GAPS.contains("%s %s %d".formatted(method, path, status))) {
+        if (SpecGaps.UNDOCUMENTED_RESPONSES.contains(
+                new UndocumentedResponse(method, path, status))) {
             return contract.errorBodyViolations(body);
         }
-        return List.of("the contract does not list this status. Body: " + body);
+        return List.of("the contract does not list this status. Body: "
+                + OpenApiContract.excerpt(body));
     }
 }
