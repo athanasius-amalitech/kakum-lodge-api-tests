@@ -113,6 +113,9 @@ public final class OpenApiContract {
 
     private static ObjectNode readContract() {
         try (InputStream contract = OpenApiContract.class.getResourceAsStream(CONTRACT_FILE)) {
+            if (contract == null) {
+                throw new IllegalStateException("No contract on the classpath at " + CONTRACT_FILE);
+            }
             return (ObjectNode) new ObjectMapper().readTree(contract);
         } catch (IOException e) {
             throw new UncheckedIOException("Could not read the contract at " + CONTRACT_FILE, e);
