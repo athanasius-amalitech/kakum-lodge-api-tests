@@ -1,8 +1,8 @@
 # Kakum Lodge: Test Note and Rationale
 
-**Result:** all 101 tests pass against API commit
+**Result:** all 104 tests pass against API commit
 [`e0a8476`](https://github.com/athanasius-amalitech/spring-web-c-kakum-lodge/commit/e0a8476140d50945ace43a65413aec056c3b9678).
-95 test the API and 6 test the suite's own contract checker. The API's code was not changed.
+95 test the API and 9 test the suite's own contract checks. The API's code was not changed.
 
 ## What is covered
 
@@ -16,7 +16,8 @@
 | Cabins | `CabinTest` | 14 |
 | Availability | `CabinAvailabilityTest` | 7 |
 | Published spec | `PublishedContractTest` | 1 |
-| Contract checker | `OpenApiContractTest` | 6 |
+| Contract checker | `OpenApiContractTest` | 7 |
+| Known gaps in the spec | `SpecGapsTest` | 2 |
 
 ## Can the tests actually fail?
 
@@ -52,7 +53,7 @@ Reported, not fixed: this repository does not change the API.
 
 No test asserts findings 1 to 6: a passing test would record a likely bug as correct behaviour,
 and a failing one would block every release until the manager decides. Findings 7 and 8 are listed
-as known gaps in `OpenApiContract` and `ContractFilter`.
+in `SpecGaps`, and a test fails if that list goes out of date.
 
 ## Why it is built this way
 

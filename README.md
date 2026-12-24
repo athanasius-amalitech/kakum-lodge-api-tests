@@ -52,6 +52,9 @@ To test another version of the API, set `API_REF` to a commit, branch or tag fir
 mvn verify -Dapi.baseUri=http://localhost:8080
 ```
 
+Each request may take 30 seconds. On a slow machine, raise that with `-Dapi.timeoutSeconds=60`, or
+set `API_TIMEOUT_SECONDS` when using Docker.
+
 The report is written to `target/site/allure-maven-plugin`. A browser will not open that version
 straight from disk, so use `mvn allure:serve`.
 
@@ -77,5 +80,7 @@ This is what it looks like when the API's overlap check is removed on purpose:
 | `src/test/java/.../contract` | Check that the published spec keeps every agreed response |
 | `src/test/java/.../support` | Shared requests, expected bodies and the contract checker |
 | `src/test/resources/contract` | The agreed OpenAPI contract |
-| `Dockerfile`, `compose.yaml`, `docker/` | The suite's container, and the API it runs against |
+| `Dockerfile`, `compose.yaml` | The suite's container, and how it starts with the API |
+| `docker/api.Dockerfile` | Builds the API from its own repository |
+| `docker/run-suite.sh` | Runs the suite and packs the report into one file |
 | `.github/workflows/api-tests.yml` | The pipeline |

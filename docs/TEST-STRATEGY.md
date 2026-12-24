@@ -96,8 +96,8 @@ in any order and against an API that already has data. A valid body is:
 
 ### Unknown items (404)
 
-Id 999999999 for a cabin or booking, on every endpoint that takes one. A cancelled booking also
-gives a 404, but its history still gives a 200.
+Id -1 for a cabin or booking, on every endpoint that takes one. Real ids start at 1. A cancelled
+booking also gives a 404, but its history still gives a 200.
 
 ## What every response is checked for
 
