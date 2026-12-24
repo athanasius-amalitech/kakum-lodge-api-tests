@@ -1,5 +1,6 @@
 package com.amalitech.kakumlodge.support;
 
+import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -33,7 +34,7 @@ public record Payload(Map<String, Object> fields) {
         Map<String, Object> fields = new LinkedHashMap<>();
         fields.put("name", "Test cabin");
         fields.put("sleeps", 4);
-        fields.put("nightlyRate", 750.50);
+        fields.put("nightlyRate", new BigDecimal("750.50"));
         return new Payload(fields);
     }
 

@@ -50,7 +50,7 @@ public final class Expected {
                 .expectBody("name", equalTo(fields.get("name")))
                 .expectBody("sleeps", equalTo(fields.get("sleeps")))
                 .expectBody("nightlyRate", comparesEqualTo(
-                        BigDecimal.valueOf((double) fields.get("nightlyRate"))))
+                        (BigDecimal) fields.get("nightlyRate")))
                 .build();
     }
 

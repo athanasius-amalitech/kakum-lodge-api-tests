@@ -15,6 +15,7 @@ import com.amalitech.kakumlodge.support.Payload;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
 import io.restassured.response.Response;
+import java.math.BigDecimal;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -93,7 +94,8 @@ class CabinTest {
     void changesCabin() {
         long id = newCabin().id();
         Payload changed = Payload.cabin()
-                .with("name", "Renamed").with("sleeps", 6).with("nightlyRate", 820.25);
+                .with("name", "Renamed").with("sleeps", 6)
+                .with("nightlyRate", new BigDecimal("820.25"));
 
         givenBody(changed)
                 .when().put(CABIN, id)

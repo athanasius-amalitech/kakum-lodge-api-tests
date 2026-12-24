@@ -59,7 +59,7 @@ public final class LodgeApi {
                 .then().statusCode(201)
                 .extract().jsonPath().getLong("id");
         return new Cabin(id, (int) payload.fields().get("sleeps"),
-                BigDecimal.valueOf((double) payload.fields().get("nightlyRate")));
+                (BigDecimal) payload.fields().get("nightlyRate"));
     }
 
     public static long newBooking(Cabin cabin, Stay stay) {
