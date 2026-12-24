@@ -10,14 +10,14 @@ endpoint stops keeping its contract. It tests the API from the outside and never
 - [Sample Allure report](docs/sample-report/allure-report.html): download it and open it in a browser.
 - [Postman collection](postman/kakum-lodge.postman_collection.json): the same endpoints by hand.
 
-![Allure report overview, 97 tests passing](docs/sample-report/overview.png)
+![Allure report overview, every test passing](docs/sample-report/overview.png)
 
 ## How it works
 
 ```mermaid
 flowchart LR
   A["Push"] --> B["Build API at pinned commit"]
-  B --> C["Run 97 tests"]
+  B --> C["Run the suite"]
   C --> D["Publish Allure report"]
   D --> E{"All passed?"}
   E -- yes --> F["Build passes"]:::good

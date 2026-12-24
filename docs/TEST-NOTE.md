@@ -1,8 +1,8 @@
 # Kakum Lodge: Test Note and Rationale
 
-**Result:** all 97 tests pass against API commit
+**Result:** all 101 tests pass against API commit
 [`e0a8476`](https://github.com/athanasius-amalitech/spring-web-c-kakum-lodge/commit/e0a8476140d50945ace43a65413aec056c3b9678).
-91 test the API and 6 test the suite's own contract checker. The API's code was not changed.
+95 test the API and 6 test the suite's own contract checker. The API's code was not changed.
 
 ## What is covered
 
@@ -10,8 +10,8 @@
 |---|---|---|
 | Retry safety | `RetrySafetyTest` | 6 |
 | Conflict check | `BookingOverlapTest` | 14 |
-| Booking a cabin | `BookCabinTest` | 20 |
-| Front desk GET, POST, PUT, PATCH, DELETE | `FrontDeskBookingTest` | 26 |
+| Booking a cabin | `BookCabinTest` | 23 |
+| Front desk GET, POST, PUT, PATCH, DELETE | `FrontDeskBookingTest` | 27 |
 | Booking history | `BookingHistoryTest` | 3 |
 | Cabins | `CabinTest` | 14 |
 | Availability | `CabinAvailabilityTest` | 7 |
@@ -29,8 +29,8 @@ copies of the API, each broken in one way:
 | Idempotency key ignored | $\color{green}\textsf{Caught}$ 5 tests fail |
 | Lock around booking removed | $\color{green}\textsf{Caught}$ both race tests fail, 5 runs out of 5 |
 | `Location` header removed | $\color{green}\textsf{Caught}$ 1 test fails |
-| `guestName` renamed to `guest` | $\color{green}\textsf{Caught}$ 37 tests fail |
-| New `season` field added | $\color{green}\textsf{Allowed}$ all 91 pass, as intended |
+| `guestName` renamed to `guest` | $\color{green}\textsf{Caught}$ 39 tests fail |
+| New `season` field added | $\color{green}\textsf{Allowed}$ all 95 pass, as intended |
 
 The first version of the race tests missed the removed lock: one round of ten requests, sent
 through REST Assured, was too spread out. They now use the plain JDK client and 20 rounds.
@@ -45,12 +45,13 @@ Reported, not fixed: this repository does not change the API.
 | 2 | `DELETE /api/cabins/{id}` gives a 204 while the cabin still has bookings, which are left pointing at a cabin that is gone | $\color{darkorange}\textsf{High}$ |
 | 3 | A stay in the past is accepted (2001-01-01 gives a 201) | $\color{darkgoldenrod}\textsf{Medium}$ |
 | 4 | `POST /api/bookings` accepts any text as a phone number | $\color{darkgoldenrod}\textsf{Medium}$ |
-| 5 | `POST /api/bookings` is not retry-safe, as its spec says. The overlap check stops a plain repeat, but a late retry books again if the first booking was moved or cancelled | $\color{gray}\textsf{Low}$ |
-| 6 | The spec marks no response field as required, and does not say in its type that `price` can be null | $\color{gray}\textsf{Low}$ |
-| 7 | The spec does not list the 400 for a bad id on both DELETEs and on history | $\color{gray}\textsf{Low}$ |
+| 5 | `PATCH /api/bookings/{id}` with `{}` should change nothing, says the API's design document. It adds a `CHANGED` event to the history, and a booking made before pricing existed gets a price (seeded booking 1 went from `null` to 2700.00) | $\color{darkgoldenrod}\textsf{Medium}$ |
+| 6 | `POST /api/bookings` is not retry-safe, as its spec says. The overlap check stops a plain repeat, but a late retry books again if the first booking was moved or cancelled | $\color{gray}\textsf{Low}$ |
+| 7 | The spec marks no response field as required, and does not say in its type that `price` can be null | $\color{gray}\textsf{Low}$ |
+| 8 | The spec does not list the 400 for a bad id on both DELETEs and on history | $\color{gray}\textsf{Low}$ |
 
-No test asserts findings 1 to 5: a passing test would record a likely bug as correct behaviour,
-and a failing one would block every release until the manager decides. Findings 6 and 7 are listed
+No test asserts findings 1 to 6: a passing test would record a likely bug as correct behaviour,
+and a failing one would block every release until the manager decides. Findings 7 and 8 are listed
 as known gaps in `OpenApiContract` and `ContractFilter`.
 
 ## Why it is built this way
@@ -60,7 +61,7 @@ as known gaps in `OpenApiContract` and `ContractFilter`.
 - **A live spec cannot catch its own change.** It is generated from the code, so renaming a field
   renames it in the spec too, and a test against the live spec would still pass.
 - **The checker is stricter than the spec.** It requires every response field, because of
-  finding 6.
+  finding 7.
 - **Trade-off:** an intended contract change needs a new copy of the file. That is a deliberate
   step, and it shows up in review.
 
