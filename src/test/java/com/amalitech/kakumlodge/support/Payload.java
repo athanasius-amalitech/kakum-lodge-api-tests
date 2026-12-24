@@ -1,6 +1,5 @@
 package com.amalitech.kakumlodge.support;
 
-import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -10,18 +9,14 @@ import java.util.Map;
  */
 public record Payload(Map<String, Object> fields) {
 
-    public static final String GUEST_NAME = "Ama Mensah";
-    public static final String PHONE = "+233 24 123 4567";
-    public static final int GUESTS = 2;
-
     /** The body for POST /api/cabins/{cabinId}/bookings, where the cabin is in the path. */
     public static Payload stay(Stay stay) {
         Map<String, Object> fields = new LinkedHashMap<>();
         fields.put("checkIn", stay.checkIn().toString());
         fields.put("checkOut", stay.checkOut().toString());
-        fields.put("guests", GUESTS);
-        fields.put("guestName", GUEST_NAME);
-        fields.put("phone", PHONE);
+        fields.put("guests", SampleData.GUESTS);
+        fields.put("guestName", SampleData.GUEST_NAME);
+        fields.put("phone", SampleData.PHONE);
         return new Payload(fields);
     }
 
@@ -32,9 +27,9 @@ public record Payload(Map<String, Object> fields) {
 
     public static Payload cabin() {
         Map<String, Object> fields = new LinkedHashMap<>();
-        fields.put("name", "Test cabin");
-        fields.put("sleeps", 4);
-        fields.put("nightlyRate", new BigDecimal("750.50"));
+        fields.put("name", SampleData.CABIN_NAME);
+        fields.put("sleeps", SampleData.CABIN_SLEEPS);
+        fields.put("nightlyRate", SampleData.CABIN_NIGHTLY_RATE);
         return new Payload(fields);
     }
 

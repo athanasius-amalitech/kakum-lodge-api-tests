@@ -22,17 +22,21 @@ public final class Expected {
     private Expected() {
     }
 
-    /** A booking made from this payload, with every night priced at the cabin's rate. */
-    public static ResponseSpecification booking(Cabin cabin, Payload sent) {
-        Map<String, Object> fields = sent.fields();
-        List<String> nights = Stay.of((String) fields.get("checkIn"),
-                (String) fields.get("checkOut")).nights();
+    /** A booking of the sample guest for this stay. */
+    public static ResponseSpecification booking(Cabin cabin, Stay stay) {
+        return booking(cabin, stay, Payload.stay(stay));
+    }
+
+    /** A booking for this stay by the guest in the payload, each night at the cabin's rate. */
+    public static ResponseSpecification booking(Cabin cabin, Stay stay, Payload guest) {
+        Map<String, Object> fields = guest.fields();
+        List<String> nights = stay.nights();
         BigDecimal total = cabin.nightlyRate().multiply(BigDecimal.valueOf(nights.size()));
         return new ResponseSpecBuilder()
                 .expectContentType(ContentType.JSON)
-                .expectBody("cabinId", equalsId(cabin.id()))
-                .expectBody("checkIn", equalTo(fields.get("checkIn")))
-                .expectBody("checkOut", equalTo(fields.get("checkOut")))
+                .expectBody("cabinId", jsonId(cabin.id()))
+                .expectBody("checkIn", equalTo(stay.checkIn().toString()))
+                .expectBody("checkOut", equalTo(stay.checkOut().toString()))
                 .expectBody("guests", equalTo(fields.get("guests")))
                 .expectBody("guestName", equalTo(fields.get("guestName")))
                 .expectBody("phone", equalTo(fields.get("phone")))
@@ -50,7 +54,7 @@ public final class Expected {
                 .expectBody("name", equalTo(fields.get("name")))
                 .expectBody("sleeps", equalTo(fields.get("sleeps")))
                 .expectBody("nightlyRate", comparesEqualTo(
-                        (BigDecimal) fields.get("nightlyRate")))
+                        new BigDecimal(fields.get("nightlyRate").toString())))
                 .build();
     }
 
@@ -78,8 +82,11 @@ public final class Expected {
                 "Idempotency-Key was already used for a different booking request", Map.of());
     }
 
-    /** JSON has one number type, so a small id arrives as an int and must be compared as one. */
-    public static Matcher<Integer> equalsId(long id) {
+    /**
+     * Matches an id in a JSON body. REST Assured reads a small JSON number as an Integer, never a
+     * Long, so the id is compared as one. An id too big for that throws instead of being cut short.
+     */
+    public static Matcher<Integer> jsonId(long id) {
         return equalTo(Math.toIntExact(id));
     }
 

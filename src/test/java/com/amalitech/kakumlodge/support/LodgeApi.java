@@ -1,5 +1,6 @@
 package com.amalitech.kakumlodge.support;
 
+import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasSize;
 
 import io.qameta.allure.restassured.AllureRestAssured;
@@ -11,7 +12,7 @@ import io.restassured.config.JsonConfig;
 import io.restassured.config.RestAssuredConfig;
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
-import java.math.BigDecimal;
+import java.net.URI;
 import java.time.Duration;
 import java.util.UUID;
 
@@ -28,10 +29,13 @@ public final class LodgeApi {
     public static final String IDEMPOTENCY_KEY = "Idempotency-Key";
     public static final String BASE_URI =
             System.getProperty("api.baseUri", "http://localhost:8080");
-    public static final long UNKNOWN_ID = 999_999_999L;
+
+    /** The API numbers items from 1, so this can never be the id of a real one. */
+    public static final long UNKNOWN_ID = -1;
 
     /** A request that takes longer than this fails, so a hung API cannot hang the suite. */
-    static final Duration TIMEOUT = Duration.ofSeconds(30);
+    static final Duration TIMEOUT = Duration.ofSeconds(
+            Long.getLong("api.timeoutSeconds", 30));
 
     private static final RestAssuredConfig CONFIG = RestAssuredConfig.config()
             .jsonConfig(JsonConfig.jsonConfig().numberReturnType(NumberReturnType.BIG_DECIMAL))
@@ -61,19 +65,23 @@ public final class LodgeApi {
         return givenApi().contentType(ContentType.JSON).body(payload.fields());
     }
 
+    /** The full address of a cabin's bookings, for a client that does not fill in templates. */
+    static URI cabinBookingsUri(Cabin cabin) {
+        String path = CABIN_BOOKINGS.replace("{cabinId}", String.valueOf(cabin.id()));
+        return URI.create(BASE_URI + path);
+    }
+
     public static String newKey() {
         return UUID.randomUUID().toString();
     }
 
     /** Adds a cabin of the test's own, so no test depends on data another one left behind. */
     public static Cabin newCabin() {
-        Payload payload = Payload.cabin();
-        long id = givenBody(payload)
+        long id = givenBody(Payload.cabin())
                 .when().post(CABINS)
                 .then().statusCode(201)
                 .extract().jsonPath().getLong("id");
-        return new Cabin(id, (int) payload.fields().get("sleeps"),
-                (BigDecimal) payload.fields().get("nightlyRate"));
+        return new Cabin(id, SampleData.CABIN_SLEEPS, SampleData.CABIN_NIGHTLY_RATE);
     }
 
     public static long newBooking(Cabin cabin, Stay stay) {
@@ -87,6 +95,7 @@ public final class LodgeApi {
         givenApi().queryParam("cabinId", cabin.id())
                 .when().get(BOOKINGS)
                 .then().statusCode(200)
-                .body("", hasSize(count));
+                .body("", hasSize(count))
+                .body("cabinId", everyItem(Expected.jsonId(cabin.id())));
     }
 }

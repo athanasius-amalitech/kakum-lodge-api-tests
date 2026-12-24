@@ -75,10 +75,12 @@ class BookingOverlapTest {
     @DisplayName("back-to-back stays are both accepted")
     void backToBackStaysAreAccepted(String neighbour, String checkIn, String checkOut) {
         newBooking(cabin, TAKEN);
+        Stay backToBack = Stay.of(checkIn, checkOut);
 
-        givenBody(Payload.stay(Stay.of(checkIn, checkOut))).header(IDEMPOTENCY_KEY, newKey())
+        givenBody(Payload.stay(backToBack)).header(IDEMPOTENCY_KEY, newKey())
                 .when().post(CABIN_BOOKINGS, cabin.id())
-                .then().statusCode(201);
+                .then().statusCode(201)
+                .spec(Expected.booking(cabin, backToBack));
 
         assertCabinHasBookings(cabin, 2);
     }
@@ -90,7 +92,8 @@ class BookingOverlapTest {
 
         givenBody(Payload.stay(TAKEN)).header(IDEMPOTENCY_KEY, newKey())
                 .when().post(CABIN_BOOKINGS, cabin.id())
-                .then().statusCode(201);
+                .then().statusCode(201)
+                .spec(Expected.booking(cabin, TAKEN));
     }
 
     @Test
@@ -153,9 +156,9 @@ class BookingOverlapTest {
     @DisplayName("a booking can be moved to dates that overlap only itself")
     void bookingDoesNotClashWithItself() {
         long id = newBooking(cabin, TAKEN);
-        Payload longer = Payload.booking(cabin, Stay.of("2030-05-10", "2030-05-16"));
+        Stay longer = Stay.of("2030-05-10", "2030-05-16");
 
-        givenBody(longer)
+        givenBody(Payload.booking(cabin, longer))
                 .when().put(BOOKING, id)
                 .then().statusCode(200)
                 .spec(Expected.booking(cabin, longer));
@@ -169,13 +172,14 @@ class BookingOverlapTest {
 
         givenBody(Payload.stay(TAKEN)).header(IDEMPOTENCY_KEY, newKey())
                 .when().post(CABIN_BOOKINGS, cabin.id())
-                .then().statusCode(201);
+                .then().statusCode(201)
+                .spec(Expected.booking(cabin, TAKEN));
     }
 
     private void assertBookingIsStillFor(long id, Stay stay) {
         givenApi()
                 .when().get(BOOKING, id)
                 .then().statusCode(200)
-                .spec(Expected.booking(cabin, Payload.stay(stay)));
+                .spec(Expected.booking(cabin, stay));
     }
 }

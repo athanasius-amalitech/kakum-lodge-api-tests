@@ -96,8 +96,8 @@ class RetrySafetyTest {
         givenBody(Payload.stay(STAY)).header(IDEMPOTENCY_KEY, key)
                 .when().post(CABIN_BOOKINGS, cabin.id())
                 .then().statusCode(201)
-                .spec(Expected.booking(cabin, Payload.stay(STAY)))
-                .body("id", Expected.equalsId(id));
+                .spec(Expected.booking(cabin, STAY))
+                .body("id", Expected.jsonId(id));
 
         assertCabinHasBookings(cabin, 1);
     }
@@ -139,7 +139,7 @@ class RetrySafetyTest {
         givenBody(Payload.stay(OTHER_STAY)).header(IDEMPOTENCY_KEY, key)
                 .when().post(CABIN_BOOKINGS, cabin.id())
                 .then().statusCode(201)
-                .spec(Expected.booking(cabin, Payload.stay(OTHER_STAY)));
+                .spec(Expected.booking(cabin, OTHER_STAY));
 
         assertCabinHasBookings(cabin, 2);
     }

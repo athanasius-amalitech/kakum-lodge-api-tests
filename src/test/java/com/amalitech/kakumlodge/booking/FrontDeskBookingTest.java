@@ -8,6 +8,7 @@ import static com.amalitech.kakumlodge.support.LodgeApi.givenApi;
 import static com.amalitech.kakumlodge.support.LodgeApi.givenBody;
 import static com.amalitech.kakumlodge.support.LodgeApi.newBooking;
 import static com.amalitech.kakumlodge.support.LodgeApi.newCabin;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItems;
 
@@ -18,7 +19,6 @@ import com.amalitech.kakumlodge.support.Stay;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
 import io.restassured.response.Response;
-import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -56,7 +56,7 @@ class FrontDeskBookingTest {
             givenApi()
                     .when().get(BOOKINGS)
                     .then().statusCode(200)
-                    .body("id", hasItems(Math.toIntExact(first), Math.toIntExact(second)));
+                    .body("id", hasItems(Expected.jsonId(first), Expected.jsonId(second)));
         }
 
         @Test
@@ -68,7 +68,7 @@ class FrontDeskBookingTest {
             givenApi().queryParam("cabinId", cabin.id())
                     .when().get(BOOKINGS)
                     .then().statusCode(200)
-                    .body("id", equalTo(List.of(Math.toIntExact(id))));
+                    .body("id", contains(Expected.jsonId(id)));
         }
 
         @Test
@@ -94,8 +94,8 @@ class FrontDeskBookingTest {
             givenApi()
                     .when().get(BOOKING, id)
                     .then().statusCode(200)
-                    .spec(Expected.booking(cabin, Payload.stay(STAY)))
-                    .body("id", Expected.equalsId(id));
+                    .spec(Expected.booking(cabin, STAY))
+                    .body("id", Expected.jsonId(id));
         }
 
         @Test
@@ -128,7 +128,7 @@ class FrontDeskBookingTest {
             Response created = givenBody(payload).when().post(BOOKINGS);
 
             long id = created.then().statusCode(201)
-                    .spec(Expected.booking(cabin, payload))
+                    .spec(Expected.booking(cabin, STAY, payload))
                     .extract().jsonPath().getLong("id");
             created.then().header("Location", equalTo(BASE_URI + "/api/bookings/" + id));
             givenApi()
@@ -191,13 +191,13 @@ class FrontDeskBookingTest {
             givenBody(changed)
                     .when().put(BOOKING, id)
                     .then().statusCode(200)
-                    .spec(Expected.booking(cabin, changed))
-                    .body("id", Expected.equalsId(id));
+                    .spec(Expected.booking(cabin, LATER_STAY, changed))
+                    .body("id", Expected.jsonId(id));
 
             givenApi()
                     .when().get(BOOKING, id)
                     .then().statusCode(200)
-                    .spec(Expected.booking(cabin, changed));
+                    .spec(Expected.booking(cabin, LATER_STAY, changed));
         }
 
         @Test
@@ -253,7 +253,8 @@ class FrontDeskBookingTest {
             givenApi().contentType(MERGE_PATCH).body("{\"guests\":3}")
                     .when().patch(BOOKING, id)
                     .then().statusCode(200)
-                    .spec(Expected.booking(cabin, Payload.stay(STAY).with("guests", 3)));
+                    .spec(Expected.booking(
+                            cabin, STAY, Payload.stay(STAY).with("guests", 3)));
         }
 
         @Test

@@ -34,7 +34,7 @@ class CabinTest {
         givenApi()
                 .when().get(CABINS)
                 .then().statusCode(200)
-                .body("id", hasItem(Math.toIntExact(id)));
+                .body("id", hasItem(Expected.jsonId(id)));
     }
 
     @Test
@@ -46,7 +46,7 @@ class CabinTest {
                 .when().get(CABIN, id)
                 .then().statusCode(200)
                 .spec(Expected.cabin(Payload.cabin()))
-                .body("id", Expected.equalsId(id));
+                .body("id", Expected.jsonId(id));
     }
 
     @Test
@@ -101,7 +101,7 @@ class CabinTest {
                 .when().put(CABIN, id)
                 .then().statusCode(200)
                 .spec(Expected.cabin(changed))
-                .body("id", Expected.equalsId(id));
+                .body("id", Expected.jsonId(id));
 
         givenApi()
                 .when().get(CABIN, id)

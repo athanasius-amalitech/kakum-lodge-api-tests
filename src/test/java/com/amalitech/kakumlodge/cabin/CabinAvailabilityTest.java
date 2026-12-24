@@ -13,7 +13,7 @@ import static org.hamcrest.Matchers.not;
 
 import com.amalitech.kakumlodge.support.Cabin;
 import com.amalitech.kakumlodge.support.Expected;
-import com.amalitech.kakumlodge.support.Payload;
+import com.amalitech.kakumlodge.support.SampleData;
 import com.amalitech.kakumlodge.support.Stay;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
@@ -37,13 +37,13 @@ class CabinAvailabilityTest {
         givenApi().queryParam("from", "2030-11-01").queryParam("to", "2030-11-04")
                 .when().get(AVAILABILITY, cabin.id())
                 .then().statusCode(200)
-                .body("cabinId", Expected.equalsId(cabin.id()))
+                .body("cabinId", Expected.jsonId(cabin.id()))
                 .body("nights.date", equalTo(List.of("2030-11-01", "2030-11-02", "2030-11-03")))
                 .body("nights.available", equalTo(List.of(true, false, true)))
                 .body("nights[0].rate", comparesEqualTo(cabin.nightlyRate()))
                 .body("nights[2].rate", comparesEqualTo(cabin.nightlyRate()))
-                .body(not(containsString(Payload.GUEST_NAME)))
-                .body(not(containsString(Payload.PHONE)));
+                .body(not(containsString(SampleData.GUEST_NAME)))
+                .body(not(containsString(SampleData.PHONE)));
     }
 
     @Test

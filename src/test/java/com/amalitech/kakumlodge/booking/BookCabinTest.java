@@ -48,7 +48,7 @@ class BookCabinTest {
                 .when().post(CABIN_BOOKINGS, cabin.id());
 
         long id = booked.then().statusCode(201)
-                .spec(Expected.booking(cabin, Payload.stay(STAY)))
+                .spec(Expected.booking(cabin, STAY))
                 .extract().jsonPath().getLong("id");
         booked.then().header("Location", equalTo(BASE_URI + "/api/bookings/" + id));
         givenApi()
@@ -65,7 +65,7 @@ class BookCabinTest {
         givenBody(full).header(IDEMPOTENCY_KEY, newKey())
                 .when().post(CABIN_BOOKINGS, cabin.id())
                 .then().statusCode(201)
-                .spec(Expected.booking(cabin, full));
+                .spec(Expected.booking(cabin, STAY, full));
     }
 
     @Test
@@ -103,7 +103,8 @@ class BookCabinTest {
 
         givenBody(Payload.stay(STAY)).header(IDEMPOTENCY_KEY, longest)
                 .when().post(CABIN_BOOKINGS, cabin.id())
-                .then().statusCode(201);
+                .then().statusCode(201)
+                .spec(Expected.booking(cabin, STAY));
     }
 
     @Test
@@ -132,7 +133,7 @@ class BookCabinTest {
         givenBody(payload).header(IDEMPOTENCY_KEY, newKey())
                 .when().post(CABIN_BOOKINGS, cabin.id())
                 .then().statusCode(201)
-                .spec(Expected.booking(cabin, payload));
+                .spec(Expected.booking(cabin, STAY, payload));
     }
 
     @ParameterizedTest(name = "{0} = \"{1}\"")
