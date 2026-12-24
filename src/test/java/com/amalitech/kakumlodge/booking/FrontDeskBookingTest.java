@@ -31,6 +31,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 @DisplayName("Front desk bookings")
 class FrontDeskBookingTest {
 
+    private static final String MERGE_PATCH = "application/merge-patch+json";
     private static final Stay STAY = Stay.of("2030-08-01", "2030-08-04");
     private static final Stay LATER_STAY = Stay.of("2030-09-01", "2030-09-03");
 
@@ -249,7 +250,7 @@ class FrontDeskBookingTest {
         void changesOnlyTheSentField() {
             long id = newBooking(cabin, STAY);
 
-            givenApi().contentType("application/merge-patch+json").body("{\"guests\":3}")
+            givenApi().contentType(MERGE_PATCH).body("{\"guests\":3}")
                     .when().patch(BOOKING, id)
                     .then().statusCode(200)
                     .spec(Expected.booking(cabin, Payload.stay(STAY).with("guests", 3)));
@@ -260,7 +261,7 @@ class FrontDeskBookingTest {
         void refusesInvalidValue() {
             long id = newBooking(cabin, STAY);
 
-            givenApi().contentType("application/merge-patch+json").body("{\"guestName\":\" \"}")
+            givenApi().contentType(MERGE_PATCH).body("{\"guestName\":\" \"}")
                     .when().patch(BOOKING, id)
                     .then().spec(Expected.badField(
                             "Invalid request", "guestName", "must not be blank"));
@@ -269,7 +270,7 @@ class FrontDeskBookingTest {
         @Test
         @DisplayName("404 for an unknown booking")
         void refusesUnknownBooking() {
-            givenApi().contentType("application/merge-patch+json").body("{\"guests\":3}")
+            givenApi().contentType(MERGE_PATCH).body("{\"guests\":3}")
                     .when().patch(BOOKING, UNKNOWN_ID)
                     .then().spec(Expected.notFound("Booking", UNKNOWN_ID));
         }

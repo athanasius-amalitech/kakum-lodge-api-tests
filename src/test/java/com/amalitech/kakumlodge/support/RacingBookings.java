@@ -60,7 +60,7 @@ public final class RacingBookings {
 
     private static HttpRequest request(Cabin cabin, Payload payload, String key) {
         return HttpRequest.newBuilder(URI.create(LodgeApi.BASE_URI
-                        + LodgeApi.CABIN_BOOKINGS.replace("{cabinId}", "" + cabin.id())))
+                        + LodgeApi.CABIN_BOOKINGS.replace("{cabinId}", String.valueOf(cabin.id()))))
                 .version(HttpClient.Version.HTTP_1_1)
                 .header("Content-Type", "application/json")
                 .header(LodgeApi.IDEMPOTENCY_KEY, key)

@@ -5,7 +5,7 @@ import java.util.Map;
 
 /**
  * A JSON request body. It is a map, not a typed record, so a test can also send what a well-behaved
- * client never would: a missing field, a null, or text where a number belongs.
+ * client never would: a missing field, or text where a number belongs.
  */
 public record Payload(Map<String, Object> fields) {
 

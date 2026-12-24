@@ -8,6 +8,7 @@ import com.amalitech.kakumlodge.support.OpenApiContract;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
 import io.restassured.RestAssured;
+import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
 import org.junit.jupiter.api.DisplayName;
@@ -39,7 +40,8 @@ class PublishedContractTest {
         paths.properties().forEach(path -> path.getValue().properties()
                 .forEach(operation -> operation.getValue().path("responses").propertyNames()
                         .forEach(status -> responses.add("%s %s %s".formatted(
-                                operation.getKey().toUpperCase(), path.getKey(), status)))));
+                                operation.getKey().toUpperCase(Locale.ROOT), path.getKey(),
+                                status)))));
         return responses;
     }
 }

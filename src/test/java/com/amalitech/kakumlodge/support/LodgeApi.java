@@ -1,5 +1,7 @@
 package com.amalitech.kakumlodge.support;
 
+import static org.hamcrest.Matchers.hasSize;
+
 import io.qameta.allure.restassured.AllureRestAssured;
 import io.restassured.RestAssured;
 import io.restassured.builder.RequestSpecBuilder;
@@ -11,7 +13,7 @@ import io.restassured.specification.RequestSpecification;
 import java.math.BigDecimal;
 import java.util.UUID;
 
-/** The way every test reaches the API, and the setup steps that tests share. */
+/** The way every test reaches the API, and the steps that tests share. */
 public final class LodgeApi {
 
     public static final String CABINS = "/api/cabins";
@@ -65,5 +67,12 @@ public final class LodgeApi {
                 .when().post(CABIN_BOOKINGS, cabin.id())
                 .then().statusCode(201)
                 .extract().jsonPath().getLong("id");
+    }
+
+    public static void assertCabinHasBookings(Cabin cabin, int count) {
+        givenApi().queryParam("cabinId", cabin.id())
+                .when().get(BOOKINGS)
+                .then().statusCode(200)
+                .body("", hasSize(count));
     }
 }

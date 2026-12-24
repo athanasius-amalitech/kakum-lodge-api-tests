@@ -4,6 +4,7 @@ import static com.amalitech.kakumlodge.support.LodgeApi.BOOKING;
 import static com.amalitech.kakumlodge.support.LodgeApi.BOOKINGS;
 import static com.amalitech.kakumlodge.support.LodgeApi.CABIN_BOOKINGS;
 import static com.amalitech.kakumlodge.support.LodgeApi.IDEMPOTENCY_KEY;
+import static com.amalitech.kakumlodge.support.LodgeApi.assertCabinHasBookings;
 import static com.amalitech.kakumlodge.support.LodgeApi.givenApi;
 import static com.amalitech.kakumlodge.support.LodgeApi.givenBody;
 import static com.amalitech.kakumlodge.support.LodgeApi.newBooking;
@@ -12,7 +13,6 @@ import static com.amalitech.kakumlodge.support.LodgeApi.newKey;
 import static com.amalitech.kakumlodge.support.RacingBookings.ROUNDS;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.contains;
-import static org.hamcrest.Matchers.hasSize;
 
 import com.amalitech.kakumlodge.support.Cabin;
 import com.amalitech.kakumlodge.support.Expected;
@@ -64,7 +64,7 @@ class BookingOverlapTest {
                 .when().post(CABIN_BOOKINGS, cabin.id())
                 .then().spec(Expected.overlap(cabin, wanted));
 
-        assertCabinHasBookings(1);
+        assertCabinHasBookings(cabin, 1);
     }
 
     @ParameterizedTest(name = "{0}: {1} to {2}")
@@ -80,7 +80,7 @@ class BookingOverlapTest {
                 .when().post(CABIN_BOOKINGS, cabin.id())
                 .then().statusCode(201);
 
-        assertCabinHasBookings(2);
+        assertCabinHasBookings(cabin, 2);
     }
 
     @Test
@@ -106,7 +106,7 @@ class BookingOverlapTest {
                     contains(201, 409, 409, 409, 409, 409, 409, 409, 409, 409));
         }
 
-        assertCabinHasBookings(ROUNDS);
+        assertCabinHasBookings(cabin, ROUNDS);
     }
 
     @Test
@@ -118,7 +118,7 @@ class BookingOverlapTest {
                 .when().post(BOOKINGS)
                 .then().spec(Expected.overlap(cabin, TAKEN));
 
-        assertCabinHasBookings(1);
+        assertCabinHasBookings(cabin, 1);
     }
 
     @Test
@@ -170,13 +170,6 @@ class BookingOverlapTest {
         givenBody(Payload.stay(TAKEN)).header(IDEMPOTENCY_KEY, newKey())
                 .when().post(CABIN_BOOKINGS, cabin.id())
                 .then().statusCode(201);
-    }
-
-    private void assertCabinHasBookings(int count) {
-        givenApi().queryParam("cabinId", cabin.id())
-                .when().get(BOOKINGS)
-                .then().statusCode(200)
-                .body("", hasSize(count));
     }
 
     private void assertBookingIsStillFor(long id, Stay stay) {

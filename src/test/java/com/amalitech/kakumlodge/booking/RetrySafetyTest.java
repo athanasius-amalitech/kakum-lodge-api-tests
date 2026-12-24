@@ -1,10 +1,10 @@
 package com.amalitech.kakumlodge.booking;
 
 import static com.amalitech.kakumlodge.support.LodgeApi.BOOKING;
-import static com.amalitech.kakumlodge.support.LodgeApi.BOOKINGS;
 import static com.amalitech.kakumlodge.support.LodgeApi.CABIN_BOOKINGS;
 import static com.amalitech.kakumlodge.support.LodgeApi.HISTORY;
 import static com.amalitech.kakumlodge.support.LodgeApi.IDEMPOTENCY_KEY;
+import static com.amalitech.kakumlodge.support.LodgeApi.assertCabinHasBookings;
 import static com.amalitech.kakumlodge.support.LodgeApi.givenApi;
 import static com.amalitech.kakumlodge.support.LodgeApi.givenBody;
 import static com.amalitech.kakumlodge.support.LodgeApi.newCabin;
@@ -60,7 +60,7 @@ class RetrySafetyTest {
                 .header("Location", equalTo(original.header("Location")))
                 .body("", equalTo(original.jsonPath().getMap("")));
 
-        assertCabinHasBookings(1);
+        assertCabinHasBookings(cabin, 1);
         givenApi()
                 .when().get(HISTORY, original.jsonPath().getLong("id"))
                 .then().statusCode(200)
@@ -81,7 +81,7 @@ class RetrySafetyTest {
                     answers.stream().map(Answer::body).distinct().toList(), hasSize(1));
         }
 
-        assertCabinHasBookings(ROUNDS);
+        assertCabinHasBookings(cabin, ROUNDS);
     }
 
     @Test
@@ -99,7 +99,7 @@ class RetrySafetyTest {
                 .spec(Expected.booking(cabin, Payload.stay(STAY)))
                 .body("id", Expected.equalsId(id));
 
-        assertCabinHasBookings(1);
+        assertCabinHasBookings(cabin, 1);
     }
 
     @Test
@@ -112,7 +112,7 @@ class RetrySafetyTest {
                 .when().post(CABIN_BOOKINGS, cabin.id())
                 .then().spec(Expected.keyReused());
 
-        assertCabinHasBookings(1);
+        assertCabinHasBookings(cabin, 1);
     }
 
     @Test
@@ -126,7 +126,7 @@ class RetrySafetyTest {
                 .when().post(CABIN_BOOKINGS, cabin.id())
                 .then().spec(Expected.keyReused());
 
-        assertCabinHasBookings(0);
+        assertCabinHasBookings(cabin, 0);
     }
 
     @Test
@@ -141,18 +141,11 @@ class RetrySafetyTest {
                 .then().statusCode(201)
                 .spec(Expected.booking(cabin, Payload.stay(OTHER_STAY)));
 
-        assertCabinHasBookings(2);
+        assertCabinHasBookings(cabin, 2);
     }
 
     private static Response book(Cabin cabin, String key, Payload payload) {
         return givenBody(payload).header(IDEMPOTENCY_KEY, key)
                 .when().post(CABIN_BOOKINGS, cabin.id());
-    }
-
-    private void assertCabinHasBookings(int count) {
-        givenApi().queryParam("cabinId", cabin.id())
-                .when().get(BOOKINGS)
-                .then().statusCode(200)
-                .body("", hasSize(count));
     }
 }
