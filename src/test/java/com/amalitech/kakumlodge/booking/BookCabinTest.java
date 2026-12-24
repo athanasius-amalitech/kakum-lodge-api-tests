@@ -123,12 +123,25 @@ class BookCabinTest {
                 .then().spec(Expected.badField("Invalid request", field, "must not be null"));
     }
 
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"1234567", "12345678901234567890"})
+    @DisplayName("the shortest and longest phone numbers, 7 and 20 digits, are accepted")
+    void acceptsPhoneAtTheLimits(String phone) {
+        Payload payload = Payload.stay(STAY).with("phone", phone);
+
+        givenBody(payload).header(IDEMPOTENCY_KEY, newKey())
+                .when().post(CABIN_BOOKINGS, cabin.id())
+                .then().statusCode(201)
+                .spec(Expected.booking(cabin, payload));
+    }
+
     @ParameterizedTest(name = "{0} = \"{1}\"")
     @CsvSource({
         "guests,    0,           must be greater than or equal to 1",
         "guestName, '   ',       must not be blank",
         "phone,     call me,     'must be 7 to 20 digits or spaces, with an optional +'",
-        "phone,     123456,      'must be 7 to 20 digits or spaces, with an optional +'"
+        "phone,     123456,      'must be 7 to 20 digits or spaces, with an optional +'",
+        "phone,     123456789012345678901, 'must be 7 to 20 digits or spaces, with an optional +'"
     })
     @DisplayName("400 naming the field when a value is not allowed")
     void refusesInvalidValue(String field, String value, String problem) {

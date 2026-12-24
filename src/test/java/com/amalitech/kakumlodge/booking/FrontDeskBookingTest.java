@@ -297,6 +297,14 @@ class FrontDeskBookingTest {
         }
 
         @Test
+        @DisplayName("404 for an unknown booking")
+        void refusesUnknownBooking() {
+            givenApi()
+                    .when().delete(BOOKING, UNKNOWN_ID)
+                    .then().spec(Expected.notFound("Booking", UNKNOWN_ID));
+        }
+
+        @Test
         @DisplayName("404 when the booking was already cancelled")
         void refusesSecondCancel() {
             long id = newBooking(cabin, STAY);

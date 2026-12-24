@@ -85,7 +85,7 @@ in any order and against an API that already has data. A valid body is:
 | Missing `checkIn` or `checkOut` | Both POSTs |
 | Missing `cabinId` | `POST /api/bookings` |
 | `guests` 0, blank `guestName` | Both POSTs, `guests` on PUT, `guestName` on PATCH |
-| `phone` that is text or under 7 digits | Book a cabin |
+| `phone` that is text, 6 digits or 21 digits (7 and 20 are accepted) | Book a cabin |
 | `checkIn` 2030-13-01, `checkOut` "tomorrow", `guests` "three", broken JSON | Book a cabin |
 | Check-out on or before check-in | Both POSTs, PUT |
 | More guests than the cabin sleeps | Book a cabin |
@@ -103,11 +103,11 @@ gives a 404, but its history still gives a 200.
 
 1. **Status code**, exactly.
 2. **Headers:** `Content-Type`, and on every create a `Location` that names the new item. For
-   bookings, the test follows it.
+   bookings, the test also fetches that item and expects the same body.
 3. **Exact values** of every field the contract promises today, including each night's rate and
    the total. For errors: `status`, `error`, `message` and `fields`.
-4. **The OpenAPI schema**, automatically, for every REST Assured call: field names, types, date
-   formats, and that no field is missing.
+4. **The OpenAPI schema**, automatically, for every REST Assured call to an endpoint in it: field
+   names, types, date formats, and that no field is missing.
 
 **New fields are allowed.** Seasonal pricing can add fields without failing a test, but removing,
 renaming or retyping one fails.
