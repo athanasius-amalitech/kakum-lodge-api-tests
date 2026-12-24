@@ -2,15 +2,16 @@ package com.amalitech.kakumlodge.support;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
+import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.BrokenBarrierException;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -30,6 +31,9 @@ public final class RacingBookings {
     public static final int ROUNDS = 20;
 
     private static final int CONTENDERS = 10;
+
+    /** Time to line up plus time to answer, each of which has its own limit. */
+    private static final Duration ROUND_LIMIT = LodgeApi.TIMEOUT.multipliedBy(2);
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private RacingBookings() {
@@ -57,13 +61,27 @@ public final class RacingBookings {
                     .map(request -> CompletableFuture.supplyAsync(
                             () -> sendTogether(client, request, startLine), executor))
                     .toList();
+            waitForAll(answers, executor, client);
             return answers.stream().map(CompletableFuture::join).toList();
         }
     }
 
+    // Closing the executor and the client waits for their work, so hung work is stopped first.
+    private static void waitForAll(List<CompletableFuture<Answer>> answers,
+            ExecutorService executor, HttpClient client) {
+        try {
+            CompletableFuture.allOf(answers.toArray(CompletableFuture[]::new))
+                    .orTimeout(ROUND_LIMIT.toSeconds(), TimeUnit.SECONDS)
+                    .join();
+        } catch (CompletionException e) {
+            executor.shutdownNow();
+            client.shutdownNow();
+            throw new IllegalStateException("A round of racing requests did not finish", e);
+        }
+    }
+
     private static HttpRequest request(Cabin cabin, Payload payload, String key) {
-        return HttpRequest.newBuilder(URI.create(LodgeApi.BASE_URI
-                        + LodgeApi.CABIN_BOOKINGS.replace("{cabinId}", String.valueOf(cabin.id()))))
+        return HttpRequest.newBuilder(LodgeApi.cabinBookingsUri(cabin))
                 .version(HttpClient.Version.HTTP_1_1)
                 .timeout(LodgeApi.TIMEOUT)
                 .header("Content-Type", "application/json")
