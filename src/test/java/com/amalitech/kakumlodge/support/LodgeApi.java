@@ -6,11 +6,13 @@ import io.qameta.allure.restassured.AllureRestAssured;
 import io.restassured.RestAssured;
 import io.restassured.builder.RequestSpecBuilder;
 import io.restassured.common.config.NumberReturnType;
+import io.restassured.config.HttpClientConfig;
 import io.restassured.config.JsonConfig;
 import io.restassured.config.RestAssuredConfig;
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.util.UUID;
 
 /** The way every test reaches the API, and the steps that tests share. */
@@ -28,6 +30,14 @@ public final class LodgeApi {
             System.getProperty("api.baseUri", "http://localhost:8080");
     public static final long UNKNOWN_ID = 999_999_999L;
 
+    /** A request that takes longer than this fails, so a hung API cannot hang the suite. */
+    static final Duration TIMEOUT = Duration.ofSeconds(30);
+
+    private static final RestAssuredConfig CONFIG = RestAssuredConfig.config()
+            .jsonConfig(JsonConfig.jsonConfig().numberReturnType(NumberReturnType.BIG_DECIMAL))
+            .httpClient(HttpClientConfig.httpClientConfig()
+                    .connectTimeout(TIMEOUT).readTimeout(TIMEOUT));
+
     private LodgeApi() {
     }
 
@@ -36,11 +46,15 @@ public final class LodgeApi {
         return RestAssured.given().spec(new RequestSpecBuilder()
                 .setBaseUri(BASE_URI)
                 .setAccept(ContentType.JSON)
-                .setConfig(RestAssuredConfig.config().jsonConfig(JsonConfig.jsonConfig()
-                        .numberReturnType(NumberReturnType.BIG_DECIMAL)))
+                .setConfig(CONFIG)
                 .addFilter(new ContractFilter())
                 .addFilter(new AllureRestAssured())
                 .build());
+    }
+
+    /** For the published spec, which is a document and not an endpoint in the contract. */
+    public static RequestSpecification givenApiWithoutContractCheck() {
+        return RestAssured.given().baseUri(BASE_URI).config(CONFIG);
     }
 
     public static RequestSpecification givenBody(Payload payload) {

@@ -14,6 +14,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.stream.Stream;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -48,7 +50,8 @@ public final class RacingBookings {
     private static List<Answer> race(Cabin cabin, Payload payload, List<String> keys) {
         CyclicBarrier startLine = new CyclicBarrier(keys.size());
         try (ExecutorService executor = Executors.newFixedThreadPool(keys.size());
-                HttpClient client = HttpClient.newHttpClient()) {
+                HttpClient client = HttpClient.newBuilder()
+                        .connectTimeout(LodgeApi.TIMEOUT).build()) {
             List<CompletableFuture<Answer>> answers = keys.stream()
                     .map(key -> request(cabin, payload, key))
                     .map(request -> CompletableFuture.supplyAsync(
@@ -62,6 +65,7 @@ public final class RacingBookings {
         return HttpRequest.newBuilder(URI.create(LodgeApi.BASE_URI
                         + LodgeApi.CABIN_BOOKINGS.replace("{cabinId}", String.valueOf(cabin.id()))))
                 .version(HttpClient.Version.HTTP_1_1)
+                .timeout(LodgeApi.TIMEOUT)
                 .header("Content-Type", "application/json")
                 .header(LodgeApi.IDEMPOTENCY_KEY, key)
                 .POST(BodyPublishers.ofString(JSON.writeValueAsString(payload.fields())))
@@ -71,13 +75,13 @@ public final class RacingBookings {
     private static Answer sendTogether(HttpClient client, HttpRequest request,
             CyclicBarrier startLine) {
         try {
-            startLine.await();
+            startLine.await(LodgeApi.TIMEOUT.toSeconds(), TimeUnit.SECONDS);
             HttpResponse<String> response = client.send(request, BodyHandlers.ofString());
             return new Answer(response.statusCode(), JSON.readTree(response.body()));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Interrupted while racing to book", e);
-        } catch (BrokenBarrierException e) {
+        } catch (BrokenBarrierException | TimeoutException e) {
             throw new IllegalStateException("A racing request never reached the start line", e);
         } catch (IOException e) {
             throw new UncheckedIOException("Could not send a racing request", e);

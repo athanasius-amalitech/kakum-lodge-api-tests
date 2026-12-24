@@ -1,13 +1,12 @@
 package com.amalitech.kakumlodge.contract;
 
-import static com.amalitech.kakumlodge.support.LodgeApi.BASE_URI;
+import static com.amalitech.kakumlodge.support.LodgeApi.givenApiWithoutContractCheck;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.empty;
 
 import com.amalitech.kakumlodge.support.OpenApiContract;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
-import io.restassured.RestAssured;
 import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
@@ -24,7 +23,7 @@ class PublishedContractTest {
     @Test
     @DisplayName("still lists every endpoint and status code in the agreed contract")
     void publishesEveryAgreedResponse() {
-        String published = RestAssured.given().baseUri(BASE_URI)
+        String published = givenApiWithoutContractCheck()
                 .when().get("/v3/api-docs")
                 .then().statusCode(200)
                 .extract().asString();
