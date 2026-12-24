@@ -12,4 +12,5 @@ COPY docker/run-suite.sh /usr/local/bin/run-suite
 RUN chmod +x /usr/local/bin/run-suite && mvn -B -q verify -DskipITs && rm -rf target/allure-results
 
 ENV API_BASE_URI=http://localhost:8080
+ENV API_TIMEOUT_SECONDS=30
 CMD ["run-suite"]

@@ -14,6 +14,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
         <api.baseUri>http://localhost:8080</api.baseUri>
+        <api.timeoutSeconds>30</api.timeoutSeconds>
 
         <rest-assured.version>7.0.1</rest-assured.version>
         <junit.version>6.1.3</junit.version>
@@ -160,6 +161,7 @@
                     </excludes>
                     <systemPropertyVariables>
                         <api.baseUri>${api.baseUri}</api.baseUri>
+                        <api.timeoutSeconds>${api.timeoutSeconds}</api.timeoutSeconds>
                     </systemPropertyVariables>
                 </configuration>
                 <executions>

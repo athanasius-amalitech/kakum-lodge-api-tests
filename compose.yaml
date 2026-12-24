@@ -13,6 +13,7 @@ services:
     build: .
     environment:
       API_BASE_URI: http://api:8080
+      API_TIMEOUT_SECONDS: ${API_TIMEOUT_SECONDS:-30}
     depends_on:
       api:
         condition: service_healthy
